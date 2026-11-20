@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lead Manager</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <!-- Auth screen -->
+  <main id="auth-view" class="auth" hidden>
+    <form id="auth-form" class="card auth-card" novalidate>
+      <h1>Lead Manager</h1>
+      <p id="auth-subtitle" class="muted">Log in to manage your leads.</p>
+      <label>Email
+        <input type="email" name="email" autocomplete="email" required>
+        <span class="field-error" data-error-for="email"></span>
+      </label>
+      <label>Password
+        <input type="password" name="password" autocomplete="current-password" required minlength="8">
+        <span class="field-error" data-error-for="password"></span>
+      </label>
+      <p class="form-error" id="auth-error" role="alert"></p>
+      <button type="submit" class="btn primary" id="auth-submit">Log in</button>
+      <p class="muted center">
+        <span id="auth-switch-text">No account yet?</span>
+        <button type="button" class="link" id="auth-switch">Sign up</button>
+      </p>
+    </form>
+  </main>
+
+  <!-- App screen -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <h1>Lead Manager</h1>
+      <div class="topbar-right">
+        <span id="user-email" class="muted"></span>
+        <button class="btn" id="logout">Log out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="stats" class="stats" aria-label="Lead counts by status"></section>
+
+      <section class="toolbar">
+        <input type="search" id="search" placeholder="Search name, email or company…" aria-label="Search leads">
+        <select id="status-filter" aria-label="Filter by status"></select>
+        <button class="btn primary" id="add-lead">+ Add lead</button>
+      </section>
+
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr id="table-head"></tr>
+          </thead>
+          <tbody id="leads-body"></tbody>
+        </table>
+        <p id="empty" class="empty muted" hidden></p>
+      </div>
+
+      <nav class="pager" aria-label="Pagination">
+        <button class="btn" id="prev">← Previous</button>
+        <span id="page-info" class="muted"></span>
+        <button class="btn" id="next">Next →</button>
+      </nav>
+    </main>
+  </div>
+
+  <!-- Add / edit dialog -->
+  <dialog id="lead-dialog">
+    <form id="lead-form" novalidate>
+      <h2 id="lead-dialog-title">Add lead</h2>
+      <div class="grid">
+        <label>Name *
+          <input name="name" maxlength="100" required>
+          <span class="field-error" data-error-for="name"></span>
+        </label>
+        <label>Email *
+          <input type="email" name="email" maxlength="254" required>
+          <span class="field-error" data-error-for="email"></span>
+        </label>
+        <label>Phone
+          <input type="tel" name="phone" maxlength="20">
+          <span class="field-error" data-error-for="phone"></span>
+        </label>
+        <label>Company
+          <input name="company" maxlength="100">
+          <span class="field-error" data-error-for="company"></span>
+        </label>
+        <label>Source *
+          <select name="source" required></select>
+          <span class="field-error" data-error-for="source"></span>
+        </label>
+        <label>Status *
+          <select name="status" required></select>
+          <span class="field-error" data-error-for="status"></span>
+        </label>
+      </div>
+      <p class="form-error" id="lead-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="lead-cancel">Cancel</button>
+        <button type="submit" class="btn primary" id="lead-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete confirmation -->
+  <dialog id="confirm-dialog">
+    <form method="dialog" id="confirm-form">
+      <h2>Delete lead?</h2>
+      <p id="confirm-text"></p>
+      <p class="form-error" id="confirm-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="confirm-cancel">Cancel</button>
+        <button type="submit" class="btn danger" id="confirm-delete">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
