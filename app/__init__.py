@@ -8,6 +8,7 @@ from flask import Flask, send_from_directory
 from . import auth, leads
 from .db import init_db
 from .errors import register_error_handlers
+from .ratelimit import LoginLimiter
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -30,6 +31,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         app.logger.warning("SECRET_KEY not set; using a random key (sessions reset on restart).")
 
     init_db(app)
+
+    # Initialize login rate limiter
+    app.extensions["login_limiter"] = LoginLimiter()
+
     register_error_handlers(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(leads.bp)

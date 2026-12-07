@@ -1,5 +1,5 @@
 import pytest
-
+from app.ratelimit import MAX_FAILURES, WINDOW_SECONDS, LoginLimiter
 from app import create_app
 
 VALID_LEAD = {
@@ -210,3 +210,42 @@ def test_meta_is_public(client):
 def test_unknown_route_returns_json_404(client):
     res = client.get("/api/nope")
     assert res.status_code == 404 and "error" in res.get_json()
+def _login(client, password, email="user@example.com"):
+    return client.post(
+        "/api/auth/login",
+        json={"email": email, "password": password}
+    )
+
+
+def test_login_is_blocked_after_five_failures(client):
+    signup(client)
+
+    for _ in range(5):
+        assert _login(client, "wrong-password").status_code == 401
+
+    assert _login(client, "password123").status_code == 429
+
+
+def test_successful_login_resets_the_failure_count(client):
+    signup(client)
+
+    for _ in range(4):
+        _login(client, "wrong-password")
+
+    assert _login(client, "password123").status_code == 200
+    assert _login(client, "wrong-password").status_code == 401
+
+
+def test_block_expires_after_the_window():
+    now = [0.0]
+    limiter = LoginLimiter(clock=lambda: now[0])
+    key = ("ip", "a@b.com")
+
+    for _ in range(MAX_FAILURES):
+        limiter.record_failure(key)
+
+    assert limiter.blocked(key)
+
+    now[0] = WINDOW_SECONDS + 1
+
+    assert not limiter.blocked(key)

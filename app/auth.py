@@ -2,7 +2,7 @@
 import sqlite3
 from functools import wraps
 
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint,current_app, jsonify, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .db import get_db
@@ -63,13 +63,42 @@ def login():
     data = json_body()
     email = str(data.get("email", "")).strip().lower()
     password = data.get("password", "")
-    user = get_db().execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
-    # Same message for unknown email and wrong password: don't reveal which exists.
-    if user is None or not isinstance(password, str) or not check_password_hash(user["password_hash"], password):
-        raise ApiError("Incorrect email or password.", 401)
-    _start_session(user)
-    return jsonify({"user": {"id": user["id"], "email": user["email"]}})
 
+    # Check login rate limit
+    limiter = current_app.extensions["login_limiter"]
+    key = (request.remote_addr, email)
+
+    if limiter.blocked(key):
+        raise ApiError(
+            "Too many failed attempts. Try again in 15 minutes.",
+            429
+        )
+
+    user = get_db().execute(
+        "SELECT * FROM users WHERE email = ?",
+        (email,)
+    ).fetchone()
+
+    # Same message for unknown email and wrong password.
+    if (
+        user is None
+        or not isinstance(password, str)
+        or not check_password_hash(user["password_hash"], password)
+    ):
+        limiter.record_failure(key)
+        raise ApiError("Incorrect email or password.", 401)
+
+    # Successful login resets the failure counter.
+    limiter.reset(key)
+
+    _start_session(user)
+
+    return jsonify({
+        "user": {
+            "id": user["id"],
+            "email": user["email"]
+        }
+    })
 
 @bp.post("/logout")
 def logout():

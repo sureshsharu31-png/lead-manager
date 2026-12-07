@@ -17,7 +17,9 @@ dependency-free JavaScript frontend served by the same app.
 - Signup / login; each user sees only their own leads
 - Sorting (click a column header) and pagination
 - Dashboard counts per status (click a tile to filter by it)
-- Automated API tests (32 tests, `pytest`)
+- Automated API tests (35 tests, `pytest`)
+- Login rate limiting (five failed attempts per IP/email pair within 15 minutes)
+- GitHub Actions CI for automated testing on pushes and pull requests
 
 Not done: live deployment (see "Deploying" below for how I would do it).
 
@@ -77,7 +79,7 @@ All `/api/leads*` routes require login (session cookie). Errors are always `{"er
 - **Authorisation:** every lead query includes `user_id`; other users' leads return 404 rather than 403 so IDs can't be probed. Covered by a test.
 - **Security basics:** parameterised SQL everywhere; sort columns come from a whitelist, never from user input;
   `LIKE` wildcards in search are escaped; passwords hashed with Werkzeug (scrypt); login gives the same error for unknown
-  email and wrong password; session cookie is HttpOnly + SameSite=Lax; the frontend builds DOM with `textContent`, so lead data can't inject HTML.
+  email and wrong password; session cookie is HttpOnly + SameSite=Lax; the frontend builds DOM with `textContent`, so lead data can't inject HTML,- Login rate limiting blocks repeated failed attempts for 15 minutes; the limiter uses in-memory storage..
 - **Pagination stability:** sorting adds `id` as a tie-breaker so rows don't jump between pages.
 - **Error handling:** unknown routes, bad JSON and unexpected exceptions all return JSON (500s are logged but the details aren't leaked).
   The frontend shows a banner if the API is unreachable, handles session expiry by returning to login, and ignores
@@ -101,7 +103,7 @@ For anything beyond a demo I'd move to Postgres.
 ## What I'd improve with more time
 
 - Browser-level end-to-end tests (Playwright) for the UI; right now only the API is automated-tested.
-- CSRF tokens and login rate limiting (SameSite cookies cover the common CSRF cases, but not everything).
+- Redis-backed rate limiting for multi-worker production deployments, plus CSRF protection.
 - Migrations (Alembic) instead of `CREATE TABLE IF NOT EXISTS`, and Postgres for deployment.
 - Notes / activity history per lead, CSV import/export, and duplicate detection.
 - Move the frontend to React + TypeScript once it grows past a few screens.
